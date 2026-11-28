@@ -1,4 +1,16 @@
 {% raw %}
+<h2 id="v0.14.1">0.14.1</h2>
+
+**The ssh-agent broker image is built from public source.** No commands, flags, config
+keys or `runner.yml` fields changed, and no runner has to enroll again.
+
+### Changed
+
+- The runner pins the ssh-agent broker image to
+  `ghcr.io/hatchward/companion-ssh-agent:v0.2.0`, built from the public
+  hatchward/companion repository. The broker's helper and the companion contract for
+  custom broker authors moved there too.
+
 <h2 id="v0.14.0">0.14.0</h2>
 
 **Projects declare the secrets their agents need, and the values stay on the runner. A
