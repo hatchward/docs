@@ -63,6 +63,7 @@ The code appears in the error hatchward prints.
 | `ERUN002` | The local runner configuration is unavailable or invalid. | Check runner.yml against the documented local override fields and keep it readable only by your user. |
 | `ERUN003` | A runner protocol value is malformed. | Retry enrollment with a newly issued code; if the error persists, update Hatchward and report this code. |
 | `ERUN004` | The hosted runner API request or response failed validation. | Check the configured HTTPS API endpoint and connectivity, then retry; if the service returned an invalid response, report this code. |
+| `ERUN005` | The one-time project code is not valid for this runner. | Get a new code for this runner in the console (codes last 10 minutes and work once), then run `hatchward project enable` again. |
 
 ## ESVC — Boot services
 
