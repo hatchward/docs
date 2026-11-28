@@ -1,4 +1,74 @@
 {% raw %}
+<h2 id="v0.14.0">0.14.0</h2>
+
+**Projects declare the secrets their agents need, and the values stay on the runner. A
+runner joins a project only when a member adds it or with a one-time code, and GitHub
+App repositories get per-assignment tokens.** No runner has to enroll again. Upgrade
+runners to use declared secrets; they also need hatchward/agent v0.7.0 or newer, and the
+GitHub App's new `contents: write` permission approved.
+
+### Added
+
+- Projects declare secrets in a new `secrets` section, delivered as a header on pinned
+  hosts, through the built-in `ssh-agent` broker, or through a custom broker. Publish
+  checks each rule (`SECRET_*` issue codes) and stores a binding digest per secret
+  (migration `0028`). The console's setup gains a Secrets step. It never shows or
+  accepts a value.
+- The runner pins each delivery rule in `runner.yml` under `projects[].secrets` and
+  refuses an assignment whose rule changed. The egress proxy swaps a declared secret's
+  sentinel for its value only on the pinned hosts, on port 443.
+- Broker secrets run in a hardened per-assignment companion container. The `ssh-agent`
+  broker signs only for pinned hosts and host keys. A custom broker image must be listed
+  in `runtime.companionImages`. The ssh-agent broker image is pinned (#592).
+- `hatchward project enable` asks for the project's secrets, pins the rules, and writes
+  each value at mode 0600. New: `hatchward project secrets` (with `--confirm` and
+  `--check`) and `hatchward project secret set`.
+- Secret managers: `hatchward provider add` (presets `bws`, `op`, `vault`, `doppler`,
+  `infisical`, or a hand-written `exec`) and `hatchward project secret source`. The
+  runner fetches the value fresh for each assignment and keeps it in memory.
+- The runner reports readiness: projects turned on, secrets held, misconfigured files,
+  failing sources, and features. Admission returns `RUNNER_SECRETS_MISSING` for a runner
+  that can't meet the revision (migrations `0026`, `0029`, `0030`). The console shows
+  "Runners need secrets" and "Secret manager failing".
+- Per-assignment GitHub App repository tokens, scoped to the routed repository. The
+  runner uses only the App token by default and falls back to `github_token` when GitHub
+  refuses it. `projects[].github.mixedCredentials` allows both. Migration `0033`. The
+  console shows "New permissions awaiting approval in GitHub" until `contents: write` is
+  approved.
+- One-time project codes: a member issues one for a project and a runner, and
+  `hatchward project enable` redeems it. A refused code is `ERUN005` on the CLI and
+  `PROJECT_ENABLE_CODE_INVALID` on the API. Migration `0035`.
+- A project picks its runners: a Runners card on the project page, a Runners section in
+  setup, and `GET`/`POST`/`DELETE /v1/projects/:projectId/runners`. Migration `0027`
+  stores runner connection state.
+- Projects can declare `services`, and `POST /v1/projects/{projectId}/services/import-compose`
+  imports a docker-compose subset. No runner runs services yet: admission refuses them
+  with `RUNNER_SERVICES_UNSUPPORTED`.
+
+### Changed
+
+- `hatchward enroll` no longer turns projects on by itself. It asks about each project,
+  and `--code-stdin` prints the `project enable` commands instead. Existing `runner.yml`
+  entries are untouched.
+- `hatchward project disable` writes `disabled: true` and keeps the project's settings,
+  and also takes the runner off the project. `enable` and `disable` reach a running
+  runner within about 20 seconds.
+- A runner from before this release refuses to start with `disabled: true`,
+  `projects[].secrets`, `providers` or `source` in `runner.yml`. Remove them before
+  downgrading.
+- `PUT /v1/runners/:runnerId/memberships` takes `expectedProjectIds` and answers 409
+  `MEMBERSHIPS_CHANGED` when the set has moved.
+- Map tickets checks matched tickets only when asked. The console restyles to match
+  hatchward.dev.
+
+### Fixed
+
+- `POST /v1/runners/enroll` counts only failed guesses against the address's rate limit,
+  so a fleet behind one NAT can enroll.
+- The runner no longer cuts off the end of a short channel stream.
+- Channel helpers back off only after a failure, not after every short stream.
+- Publish refuses a secret env name that `services.agentEnvironment` also sets.
+
 <h2 id="v0.13.0">0.13.0</h2>
 
 **A runner that takes no work says why, a runner can enroll into a project by its slug,
