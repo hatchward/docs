@@ -1,4 +1,35 @@
 {% raw %}
+<h2 id="v0.15.0">0.15.0</h2>
+
+**A page for each runner, runners that report their host, and `hatchward logs`.** No
+runner has to enroll again, and no `runner.yml` field changed.
+
+### Added
+
+- The console opens a runner on its own page at `/fleet/<runnerId>`, with real links
+  from every place that names a runner, and a "not seen lately" warning after 3 minutes.
+- `hatchward logs` prints or follows (`-f`) the runner's log (new error code `ESVC008`).
+- Runners report host facts (OS, CPU, memory, disk, Docker or Podman, tool versions)
+  on every connection, returned by the runners API as `host` (migration `0036`).
+
+### Changed
+
+- Runners refresh their version and capabilities on every connection, not only at
+  enrollment.
+- `hatchward project enable` defaults `--workspace-root` to the only alias in
+  `runner.yml`.
+- Integrations splits Task boards from Source code. Toasts sit at the top of the
+  window and dismiss themselves.
+
+### Fixed
+
+- A reconnecting runner no longer uses up its challenge budget and gets HTTP 429. The
+  API sends `Retry-After`, and the runner honours it and logs each retry.
+- Heartbeats refresh a runner's `lastSeenAt`, so an idle runner no longer looks stale.
+- Stopping a runner while it connects no longer exits with a lock error.
+- The runner page shows a runner revoked or removed elsewhere instead of asking you to
+  reload.
+
 <h2 id="v0.14.1">0.14.1</h2>
 
 **The ssh-agent broker image is built from public source.** No commands, flags, config
