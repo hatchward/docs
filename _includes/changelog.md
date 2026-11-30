@@ -1,4 +1,34 @@
 {% raw %}
+<h2 id="v0.16.0">0.16.0</h2>
+
+**Runners get work again, a Runs tab for every project, and a runner log that explains
+itself.** No runner has to enroll again, and no `runner.yml` field changed. Homebrew
+users restart the service after upgrading.
+
+### Added
+
+- The console's project page gains a Runs tab, and each run opens on its own page at
+  `/projects/<id>/runs/<runId>` with its lifecycle as AG-UI events. New routes list
+  assignments and page a run's history (migration `0037`).
+- The runner page shows a Host card with the runner's reported host facts.
+- The runner log is timestamped and reports connections, session renewals, each
+  project's readiness, Docker reachability, and each assignment from offer to finish.
+- An idle runner reports every 15 minutes why no work arrives, read from the new
+  runner-authenticated `GET /v1/runners/status`.
+
+### Changed
+
+- Runners refresh their host facts every 30 minutes.
+- An expired session's socket closes with `4001`, and a revoked runner's challenge gets
+  `403 RUNNER_REVOKED`.
+
+### Fixed
+
+- Offers reach runners again. Every fresh offer was refused because its expiry and the
+  reservation's were computed on different clocks.
+- One invalid host fact no longer rejects a runner's whole readiness index.
+- The Homebrew service's PATH now finds `docker`.
+
 <h2 id="v0.15.0">0.15.0</h2>
 
 **A page for each runner, runners that report their host, and `hatchward logs`.** No
