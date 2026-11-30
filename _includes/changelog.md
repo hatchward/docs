@@ -1,4 +1,17 @@
 {% raw %}
+<h2 id="v0.16.1">0.16.1</h2>
+
+**A runner with an unfinished accept takes work again.** No runner has to enroll again,
+and no `runner.yml` field changed. Homebrew users restart the service after upgrading.
+
+### Fixed
+
+- A runner replaying a launch whose accept got no answer no longer times out on every
+  reconnect. The replay now runs after the runner starts reading the connection, so it
+  receives its acknowledgment.
+- A replayed launch the service no longer has is released with a log line, and a failed
+  replay reconnects with back-off instead of being reported as a session renewal.
+
 <h2 id="v0.16.0">0.16.0</h2>
 
 **Runners get work again, a Runs tab for every project, and a runner log that explains
