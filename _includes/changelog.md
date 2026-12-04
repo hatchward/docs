@@ -1,4 +1,34 @@
 {% raw %}
+<h2 id="v0.17.0">0.17.0</h2>
+
+**Runners take work promptly, agent board actions work, and agent transcripts.** No
+runner has to enroll again. `runner.yml` gains an optional per-project `transcripts`
+field. Homebrew users restart the service after upgrading.
+
+### Added
+
+- Agent transcripts, opt-in on both sides. The runner streams a run's transcript as
+  AG-UI events, with broker secrets scrubbed, when its `runner.yml` project entry sets
+  `transcripts: true` and the project has turned transcripts on. The service stores
+  transcripts encrypted (migrations `0038` and `0039`), and the console shows the
+  opt-in, its disclosure and each runner's setting.
+
+### Changed
+
+- The action socket takes the service's `BoardActionRequestV1` and returns its
+  `ProviderOperationReceiptV1`. The unused `AssignmentAction*` contracts are removed.
+
+### Fixed
+
+- Agent board actions from the action socket succeed. The runner and the service had
+  validated different request shapes.
+- The runner scrubs the run's secrets from agent-written board actions on every run,
+  not only on runs that stream a transcript.
+- The hosted scheduler no longer holds back a runner's accept while its alarm runs,
+  no longer resets a full runner's dispatch back-off on each heartbeat, acknowledges a
+  repeated accept, and no longer stalls a reconnect on a lock cycle.
+- Mahfouz errors in the console name their cause.
+
 <h2 id="v0.16.1">0.16.1</h2>
 
 **A runner with an unfinished accept takes work again.** No runner has to enroll again,
