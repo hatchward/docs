@@ -1,4 +1,73 @@
 {% raw %}
+<h2 id="v0.18.0">0.18.0</h2>
+
+**Leave a project, reset a machine, and manage agent-image trust from the CLI.** No
+runner has to enroll again. Restart the runner service after upgrading. A
+`runtime.agentImages` tag glob no longer matches a `@sha256:` digest reference.
+
+### Added
+
+- `hatchward project remove <slug>` leaves a project for good. It takes the runner out of
+  the project in the console, deletes the project's `runner.yml` entry, and deletes its
+  secrets unless `--keep-secrets` is passed. It confirms on a terminal (`--yes` skips the
+  question), works offline with `--project-id`, clears projects the runner is no longer a
+  member of, and refuses while the running runner has an assignment for the project
+  (new error code `ERUN006`). `project disable` now points at it.
+- Runners trust Hatchward's own agent image, `ghcr.io/hatchward/agent:claude` and its
+  `:claude-vX.Y.Z` releases, without a `runtime.agentImages` entry. `:base`, other tags and
+  digest references still need one. `runtime.trustCatalogImages: false` turns this off.
+- `hatchward reset` returns a machine to a never-enrolled state. It revokes the runner in
+  the console, takes it out of every project, stops the boot service, and deletes the
+  runner's identity, configuration, secrets, caches and log (`--keep-log` keeps the log).
+  It confirms on a terminal (`--yes` skips the question) and refuses while assignments
+  are reserved or running, unless `--force`. Revoking needs the hosted API's runner
+  self-revocation. Against an API without it, reset leaves each project instead and
+  says to revoke the runner in the console. A revoked runner's log line now points at
+  `hatchward reset`.
+- `hatchward enroll` starts an installed boot service once the machine is enrolled, unless a
+  runner is already running. After `hatchward reset`, enrolling again brings the runner back
+  with no `hatchward service install`.
+- The runner reports the agent images it trusts (`agentImages` in its readiness
+  capabilities), and follows each trust change without a restart, so the console can warn
+  before dispatch. A policy longer than the protocol carries is left out. It reads
+  `RUNNER_IMAGE_UNTRUSTED` in its idle report and names `hatchward image trust`. The
+  hosted API accepts `agentImages` from this release; an older API refuses the whole
+  readiness index.
+- `hatchward image trust|untrust|list` manages the agent images a runner trusts, so nobody
+  edits `runtime.agentImages` by hand. It refuses a malformed reference without writing,
+  warns about a `*` pattern, and says whether the running runner has picked the change up.
+- The console returns tasks to the queue from their rows, one at a time or ticked
+  together, and docks the task pane beside the list from 1024px on the Work screen and
+  a project's Work tab.
+
+### Changed
+
+- The runner holds `~/.hatchward/run/runner.lock` while it runs, and records each
+  `runner.yml` it has picked up in `~/.hatchward/run/config-applied`, so `project remove`
+  can wait for a running runner to stop taking a project's work. Restart the runner
+  service after upgrading.
+- A `runtime.agentImages` tag glob no longer matches a reference with a `@sha256:`
+  digest, which Docker pulls by the digest alone, and an entry can't combine `@` and `*`.
+  The runner refuses a manifest whose agent image isn't a well-formed reference.
+- An untrusted image's refusal names the image and the command the runner's operator can
+  run to trust it. A launch recovered after a restart keeps the reason it was refused.
+- `runtime.agentImages` and `runtime.trustCatalogImages` apply without a restart. Each
+  assignment uses the trust in force when the runner took it on, and a launch recovered
+  after a restart uses the trust in force then.
+- `~/.hatchward/run/config-applied` now records only a `runner.yml` the runner has applied,
+  never one it rejected, and names the sections it applies live.
+- The API derives each published revision's minimum runner version from the features its
+  setup uses, at publish and at rollback. The console no longer chooses it. A publish
+  request's `minimumRunnerVersion` is optional and ignored, and the API no longer answers
+  `RUNNER_VERSION_UNSUPPORTED`. Revisions name the features that raised their minimum in
+  a new `minimumRunnerReasons` field. Every feature needs runner API 0.1.0 today, so no
+  runner loses work.
+
+### Fixed
+
+- Pressing Save draft in the project wizard right after an autosave no longer reports
+  that the draft changed elsewhere.
+
 <h2 id="v0.17.0">0.17.0</h2>
 
 **Runners take work promptly, agent board actions work, and agent transcripts.** No
