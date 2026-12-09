@@ -232,6 +232,4 @@ copy, or use Hatchward, and delete any copy in your possession.
 
 To obtain, renew, or change the Limits of a License Key, contact the
 Licensor at licenses@influpert.com.
-
-See docs/licensing.md for how to install and manage a License Key.
 ```
