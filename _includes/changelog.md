@@ -1,4 +1,144 @@
 {% raw %}
+<h2 id="v0.19.0">0.19.0</h2>
+
+**Agents ask questions on the board, and failing runners pause.** Agent questions need
+agent image `claude-v0.9.0`, and on Notion the integration's **Read comments** and **Read
+user information without email addresses** capabilities. `runner.yml` keys are
+snake_case, and per-project commands name the project first. No runner has to enroll
+again. Restart the runner service after upgrading.
+
+### Added
+
+- `hatchward project <slug|uuid> enable`, and turning a project on during `enroll`, now
+  offer to trust each of the project's agent images this runner doesn't trust yet
+  (`[y/N]`), writing a yes to `runtime.agent_images` in the same `runner.yml` update
+  that turns the project on. A declined image, or any untrusted one under `--no-prompt`
+  or without a terminal, gets the `hatchward image trust <image>` command to run later.
+  Discovery carries the images only when asked, with `?include=images`
+  (`RunnerProjectDiscoveryV1.agentImages`), so released runners see the response they
+  always did; against an API from before it, `enable` offers nothing, as before.
+- `hatchward project <slug|uuid> transcripts [on | off]` allows or stops a project's runs
+  on this runner streaming an agent transcript, so operators no longer edit `transcripts`
+  in `runner.yml` by hand. With neither argument it shows the current setting. A project
+  named by its UUID works offline. `hatchward project list` shows the setting in its
+  LOCAL column, for example `enabled (main, transcripts)`. This is the first command in
+  the `hatchward <command> <item> <subcommand>` shape that per-project commands are
+  moving to.
+- The console now names that command wherever it tells an operator how to allow
+  transcripts: the Runners card (with a Copy button), a runner's project row in Fleet,
+  a run whose runner refused its transcript, and the transcript disclosure. A runner
+  older than 0.19.0 still gets the `runner.yml` instruction.
+- Agents can ask a person one question on a board item with `hatchward-ask` (agent image
+  `claude-v0.9.0` or later). The service posts it as a comment and moves the item to the
+  status the project picks under **Agent questions** on the Map tickets step. When a
+  person moves the item back, the next run's manifest carries the question and up to 20
+  replies from Notion workspace members or people with write access to the GitHub
+  repository. The runner reports the `questions` feature, scrubs the answer of the run's
+  secrets before the agent reads it, and fails a run whose image can't read answers.
+  Notion boards need the integration's **Read comments** and **Read user information
+  without email addresses** capabilities. Mahfouz boards don't support questions yet.
+- The console shows agent questions on the run page, the Runs tab, Home, Work and setup,
+  including items waiting for an answer and answers that can't be read.
+- A runner whose runs fail on 3 different tickets in a row on a project pauses for that
+  project until someone resumes it from the Runners card or Fleet. Each project can set
+  the number (1 to 20) or turn the pause off. The runner logs when it is paused and
+  resumed.
+- A failed run is retried within the project's `policy.maxAttempts`, with its retry
+  back-off, unless it already wrote to the board. Work rows show the tries used, the next
+  retry and the last failure.
+- The hosted API can connect a Trello account over OAuth 1.0a. Trello boards can't be
+  read or scheduled yet.
+- The runner reports its machine resource ceilings, and the console marks a project that
+  asks for more as blocked ("Runner limits too low").
+
+### Changed
+
+- **`runner.yml` keys are snake_case.** For example, `workspaceRoots` is now
+  `workspace_roots`, `resourceCeilings.memoryMiB` is now `resource_ceilings.memory_mib`,
+  `runtime.agentImages` is now `runtime.agent_images` and `projects[].projectId` is now
+  `projects[].project_id`. Pinned secret rules use `header_name`, `ssh_hosts` and
+  `host_keys`, and providers use `credential_env`. Names you choose, such as workspace
+  aliases, provider names and endpoint environment variables, are unchanged. The published
+  `local-overrides.schema.json` (v1) now describes the snake_case keys. It was changed in
+  place, so an editor that validates against it will flag a camelCase file.
+- **Existing files migrate on their own.** The runner still reads a camelCase `runner.yml`.
+  The first time the new runner starts, it rewrites the file in snake_case, keeping your
+  comments. It saves the original as `runner.yml.pre-snake-case` and logs one line saying so.
+  Until that restart, CLI commands write a camelCase file back in camelCase, so a runner
+  still running the old version can keep reading it. If the runner can't rewrite the file,
+  it logs why and runs from the file as it is.
+- **Downgrading after the rewrite:** stop the runner, restore `runner.yml.pre-snake-case`
+  as `runner.yml`, and start the older runner. Edits made since the rewrite are lost.
+  v0.18.0 and earlier refuse a snake_case file.
+- Runner messages that name `runner.yml` keys use the new spelling, for example
+  `cpu_millis 2000 requested, machine resource_ceilings allows 1000`. The API sees a
+  changed rejection reason once and restarts that offer's backoff.
+- **Breaking:** the per-project commands now name the project first, then the command:
+  `hatchward project <slug|uuid> enable`, `disable`, `remove`, `secrets`,
+  `secret set <name>` and `secret source <name>`. The old forms, such as
+  `hatchward project enable billing`, are gone, and running one prints the new form to
+  use instead. Update any scripts that call them. Every other flag works as before.
+- `--project-id` and `--project-slug` are gone. Name the project as the item, by its
+  slug or its UUID. A UUID still works offline.
+- `hatchward project <slug|uuid> enable` always needs the project named. It still asks
+  for a one-time code when this runner isn't a member yet.
+- Every message that suggests one of these commands now prints the new form.
+- A failed run's reason now says why, for example `agent exited with code 1: <detail>`,
+  scrubbed of the run's secrets and cut to 500 bytes. The console quotes it under **The
+  run failed.**
+- A refusal for a manifest over `runner.yml`'s resource ceilings names the limit, both
+  values, and what to change.
+- `hatchward service install` on a Homebrew install says to run
+  `brew services start hatchward` when it refuses the binary (`ESVC002`).
+- The runner keeps its session challenges to 5 in any 15 minutes, so a challenge that
+  keeps failing can't use up the budget the CLI shares.
+- The console's time limit per ticket is entered and shown as hours, minutes and seconds.
+- Links between console pages are real links, so Cmd-click, middle-click and Copy link
+  work.
+
+### Fixed
+
+- A project's runners list now names the features that raised its head revision's
+  minimum runner version (`head.minimumRunnerReasons`), so the console's runner readiness
+  panel can say why that version is needed. The field is left out when no feature raised it.
+- A workspace root or mount target containing a NUL byte is now refused. Before, the check
+  passed it, so the path checked was not the path the kernel used.
+- A newly enrolled runner now allows 2048 MiB of memory per assignment, up from 1024 MiB,
+  so it accepts the tasks of a project made in the console with default settings (which
+  asks for 2048 MiB). Existing `runner.yml` files (`~/.hatchward/runner.yml` by default)
+  are unchanged: if a runner turns down every assignment because its resource ceilings
+  are too low, raise `resource_ceilings.memory_mib` (`resourceCeilings.memoryMiB` in a file
+  not yet rewritten) to 2048 at the top level and under each project, then restart the runner.
+- A project on an agent image that runs no agent — `ghcr.io/hatchward/agent:base`, or an
+  image built from it that never set its own command — no longer has every run reported
+  as succeeded. The image's command is a shell alone, which exits at once, so the runner
+  now fails the run before starting a container and says to choose an image that runs an
+  agent, such as `ghcr.io/hatchward/agent:claude`. Publishing such an image was already
+  refused; this covers revisions published before that, and operators' own images.
+- One stale assignment id in a runner's heartbeat cancels only that assignment. Before,
+  the service rejected the whole heartbeat, and the runner cancelled all its work.
+- A runner drops a spooled event for a deleted project (`410 PROJECT_DELETED`) instead
+  of retrying it while it takes no new work for any project.
+- A GitHub Projects item URL longer than 2,000 characters is refused instead of being
+  stored cut short.
+- A disconnected runner's session no longer re-arms a 1 ms alarm after its grace ends.
+- On iOS and Android, the console's theme control sets Light and Dark.
+- The runner accepts a discovery response with a project incompatibility code it doesn't
+  know, instead of refusing the whole response.
+- A `runner.yml` reload can no longer be overwritten by an older copy when a connection
+  starts at the same moment.
+- Publishing a Notion or Mahfouz project starts its import at once, and the project page
+  says an import is running instead of calling the tickets stale.
+- A GitHub connection follows an organization rename.
+- Enroll and project-enable rate limits send `Retry-After`.
+- Enrollment code replays keep their projects, in order, after a project is deleted.
+- A project purge waits for runner releases still pending.
+- A project's execution status stays active while a ticket runs mid-import.
+- Updating a runner's projects with 100 ids answers 400, not 500. The limit is 99.
+- The console no longer says every runner must trust Hatchward's own image, leaves the
+  status field unset on a board with no select column, opens the ticket preview's ticket
+  in a new tab, and fixes paging and search on Work pages that failed to load.
+
 <h2 id="v0.18.0">0.18.0</h2>
 
 **Leave a project, reset a machine, and manage agent-image trust from the CLI.** No
