@@ -36,7 +36,7 @@ The code appears in the error hatchward prints.
 
 | Code | Meaning | What to do |
 | --- | --- | --- |
-| `EGRS001` | The egress proxy allowlist or startup options are invalid. | Check runtime.egressAllow for anything other than exact lowercase hostnames, and that the proxy was started with a CA and allowlist configured. |
+| `EGRS001` | The egress proxy allowlist or startup options are invalid. | Check runtime.egress_allow for anything other than exact lowercase hostnames, and that the proxy was started with a CA and allowlist configured. |
 | `EGRS002` | The egress proxy could not mint its certificate authority or a per-connection leaf certificate. | Retry the assignment; if the error persists, update Hatchward and report this code. |
 | `EGRS003` | The egress proxy could not bind its listener or reach an upstream host. | Check that the runner can bind a loopback port and resolve and reach the allowlisted hosts; a name that resolves only to a private or link-local address is refused on purpose. |
 
@@ -63,7 +63,7 @@ The code appears in the error hatchward prints.
 | `ERUN002` | The local runner configuration is unavailable or invalid. | Check runner.yml against the documented local override fields and keep it readable only by your user. |
 | `ERUN003` | A runner protocol value is malformed. | Retry enrollment with a newly issued code; if the error persists, update Hatchward and report this code. |
 | `ERUN004` | The hosted runner API request or response failed validation. | Check the configured HTTPS API endpoint and connectivity, then retry; if the service returned an invalid response, report this code. |
-| `ERUN005` | The one-time project code is not valid for this runner. | Get a new code for this runner in the console (codes last 10 minutes and work once), then run `hatchward project enable` again. |
+| `ERUN005` | The one-time project code is not valid for this runner. | Get a new code for this runner in the console (codes last 10 minutes and work once), then run `hatchward project <slug\|uuid> enable` again. |
 | `ERUN006` | The running runner has an assignment reserved or running that the command would disrupt. | Wait for the assignment to finish, or cancel it in the console, then run the command again. |
 
 ## ESVC — Boot services
@@ -71,7 +71,7 @@ The code appears in the error hatchward prints.
 | Code | Meaning | What to do |
 | --- | --- | --- |
 | `ESVC001` | There is no user session manager to install a boot service into. | Start `hatchward` by hand after each boot, or run it under whatever already supervises services on this host. |
-| `ESVC002` | A path the boot service would name cannot safely be installed. | Move the hatchward binary into a directory only your own user can write, or run `chmod g-w,o-w` on that directory, then install again. |
+| `ESVC002` | A path the boot service would name cannot safely be installed. | If Homebrew installed hatchward, run `brew services start hatchward` instead: every Homebrew prefix keeps its bin directory writable by the `admin` group. Otherwise, move the hatchward binary into a directory only your own user can write, or run `chmod g-w,o-w` on that directory, then install again. |
 | `ESVC003` | The boot service's unit file could not be written or removed. | Check that your home directory is writable, then run `hatchward service install` again. |
 | `ESVC004` | The supervisor refused to load or unload the boot service. | Run the reported command yourself to see what the supervisor says, then run `hatchward service install` again. |
 | `ESVC005` | The service was installed, but it will start at login rather than at boot. | Run `loginctl enable-linger` for this account with the privileges it asks for, or pass --linger=false to accept a service that starts at login. |
