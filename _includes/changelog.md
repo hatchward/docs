@@ -1,4 +1,43 @@
 {% raw %}
+<h2 id="v0.20.0">0.20.0</h2>
+
+**Workflow stages: board statuses mapped to agents.** Projects published before stages get
+no work: pause them before the hosted platform is updated, then build them again in the
+designer. This runner needs agent images from v0.11.0 on, and every runner must be
+upgraded. No runner has to enroll again. Restart the runner service after upgrading.
+
+### Added
+
+- Workflow stages on Notion and Mahfouz boards. Each stage picks up tickets in one board
+  status and runs one agent, with its own model, image, secrets, instructions and time
+  limit. The agent reports an outcome, and Hatchward moves the ticket and posts the
+  comments the outcome asks for.
+- The workflow designer, which replaces the project wizard, and a read-only **Workflow**
+  tab on each project. A draft that started from an older revision must be rebased or
+  discarded before it can change.
+- Outcomes and runner alerts can notify Slack, email or a signed webhook.
+- **Maximum ticket age (days)** under a project's limits. Older tickets show "Older than N
+  days" in Work, and no agent picks them up.
+- The runner reports missing secrets and offers to trust images per stage, and turns down
+  a stage whose image can't report outcomes without using a try.
+
+### Changed
+
+- **Breaking:** the runner refuses agent images older than v0.11.0 (contract 3), before any
+  container starts and with a reason that names v0.11.0. It pulls
+  `ghcr.io/hatchward/agent:claude` again by itself. A pinned `claude-vX.Y.Z` or a custom
+  image must be moved or rebuilt by hand.
+- **Breaking:** a runner older than v0.20.0 can't run v0.11.0 images or workflow stages.
+
+### Removed
+
+- **Breaking:** routing rules, filters and tracking-only projects. Stages are the only way
+  tickets are picked up. Projects published before stages aren't migrated.
+
+### Fixed
+
+- The open row in the Work list is highlighted from edge to edge.
+
 <h2 id="v0.19.0">0.19.0</h2>
 
 **Agents ask questions on the board, and failing runners pause.** Agent questions need
